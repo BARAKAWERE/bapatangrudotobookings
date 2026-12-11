@@ -57,6 +57,7 @@ app.post('/api/bookings', (req, res) => {
     totalAmount,
     paymentMethod,
     confirmedBy: confirmedBy || 'Bapta Safaris Desk',
+    status: 'active',
     createdAt: new Date().toISOString()
   };
 
@@ -66,11 +67,36 @@ app.post('/api/bookings', (req, res) => {
   res.status(201).json(newBooking);
 });
 
+app.patch('/api/bookings/:id/status', (req, res) => {
+  const { status } = req.body;
+  const allowed = ['active', 'cancelled'];
+
+  if (!allowed.includes(status)) {
+    return res.status(400).json({ error: 'Status isiyokubalika. Tumia active au cancelled.' });
+  }
+
+  const bookings = readBookings();
+  const index = bookings.findIndex((b) => String(b.id) === String(req.params.id));
+
+  if (index === -1) {
+    return res.status(404).json({ error: 'Booking haikupatikana.' });
+  }
+
+  bookings[index].status = status;
+  writeBookings(bookings);
+  res.json(bookings[index]);
+});
+
 app.delete('/api/bookings/:id', (req, res) => {
   const bookings = readBookings();
-  const filtered = bookings.filter((b) => b.id !== req.params.id);
+  const filtered = bookings.filter((b) => String(b.id) !== String(req.params.id));
+
+  if (filtered.length === bookings.length) {
+    return res.status(404).json({ error: 'Booking haikupatikana.' });
+  }
+
   writeBookings(filtered);
-  res.json({ success: true });
+  res.json({ success: true, message: 'Booking imefutwa kikamilifu.' });
 });
 
 app.listen(PORT, () => {
