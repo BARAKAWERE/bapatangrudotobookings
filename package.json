@@ -1,0 +1,12 @@
+{
+  "name": "bapta-ngurdoto-transport",
+  "version": "1.0.0",
+  "description": "Mfumo wa tiketi na kumbukumbu za usafiri - Bapta Safaris Limited",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
