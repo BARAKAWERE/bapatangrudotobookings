@@ -15,8 +15,10 @@ function readBookings() {
   }
   try {
     const raw = fs.readFileSync(DATA_FILE, 'utf8');
-    return JSON.parse(raw || '[]');
+    const parsed = JSON.parse(raw || '[]');
+    return Array.isArray(parsed) ? parsed : [];
   } catch (err) {
+    console.error('Error reading bookings.json:', err);
     return [];
   }
 }
@@ -30,7 +32,15 @@ app.get('/api/bookings', (req, res) => {
 });
 
 app.post('/api/bookings', (req, res) => {
-  const { passengerName, phone, pickupPoint, travelDates, days, paymentMethod, confirmedBy } = req.body;
+  const {
+    passengerName,
+    phone,
+    pickupPoint,
+    travelDates,
+    days,
+    paymentMethod,
+    confirmedBy
+  } = req.body;
 
   if (!passengerName || !phone || !pickupPoint || !days || !paymentMethod) {
     return res.status(400).json({ error: 'Tafadhali jaza taarifa zote zinazohitajika.' });
@@ -48,8 +58,8 @@ app.post('/api/bookings', (req, res) => {
     company: 'Bapta Safaris Limited',
     event: '17th Annual Procurement and Supplies Professionals Conference',
     route: 'Arusha City -> Ngurdoto Lodge (Round Trip)',
-    passengerName: passengerName.trim(),
-    phone: phone.trim(),
+    passengerName: String(passengerName).trim(),
+    phone: String(phone).trim(),
     pickupPoint,
     travelDates: Array.isArray(travelDates) && travelDates.length > 0 ? travelDates : [`Siku ${numDays}`],
     days: numDays,

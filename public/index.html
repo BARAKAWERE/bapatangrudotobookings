@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bapta Safaris Limited - Mfumo wa Tiketi &amp; Kumbukumbu</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
       --navy: #0f294a;
@@ -205,11 +206,13 @@
     }
     .actions-row {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       margin-top: 12px;
+      flex-wrap: wrap;
     }
     .btn-secondary {
       flex: 1;
+      min-width: 130px;
       padding: 10px;
       border-radius: 8px;
       border: 1px solid var(--navy);
@@ -221,6 +224,7 @@
     }
     .btn-whatsapp {
       flex: 1;
+      min-width: 150px;
       padding: 10px;
       border-radius: 8px;
       border: none;
@@ -230,6 +234,7 @@
       cursor: pointer;
       font-size: 13px;
     }
+    .btn-whatsapp:hover { background: #15803d; }
     .records-header {
       display: flex;
       justify-content: space-between;
@@ -244,4 +249,660 @@
       color: #0369a1;
       padding: 8px 12px;
       border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
     }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .toolbar input, .toolbar select { max-width: 220px; margin-top: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #e2e8f0; padding: 9px 10px; text-align: left; }
+    th { background: #f8fafc; color: var(--navy); }
+    .status-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .status-active {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .status-cancelled {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .action-btns {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .btn-mini {
+      padding: 5px 8px;
+      font-size: 12px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-cancel {
+      border-color: #f59e0b;
+      background: #fffbeb;
+      color: #b45309;
+    }
+    .btn-delete {
+      border-color: #ef4444;
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printableTicket, #printableTicket * { visibility: visible; }
+      #printableTicket { position: absolute; left: 0; top: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand-box">
+        <div class="logo-wrapper">
+          <img src="/images/logo.png" alt="Bapta Safaris Logo"
+               onerror="this.style.display='none'; document.getElementById('headerLogoFallback').style.display='block';" />
+          <div id="headerLogoFallback" class="logo-fallback" style="display:none;">BAPTA<br/>SAFARIS</div>
+        </div>
+        <div>
+          <h1>BAPTA SAFARIS LIMITED</h1>
+          <p>Transport to Ngurdoto Lodge &bull; 14 – 18 December 2026</p>
+        </div>
+      </div>
+      <div class="badge-rate">TSh 20,000 / Siku (Round Trip)</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Sajili Abiria &amp; Toa Tiketi</h2>
+        <form id="bookingForm">
+          <label>Jina Kamili la Abiria</label>
+          <input type="text" id="passengerName" required placeholder="Mfano: Neema Mushi" />
+
+          <label>Namba ya Simu (WhatsApp)</label>
+          <input type="tel" id="phone" required placeholder="Mfano: +255 7XX XXX XXX" />
+
+          <label>Sehemu ya Kupandia (Pick-up Point)</label>
+          <select id="pickupPoint" required>
+            <option value="Triple A Junction (Via Arusha - Moshi Road)">Triple A Junction (Via Arusha - Moshi Road)</option>
+            <option value="Posta Meru (Via Nelson Mandela / Moshono Road)">Posta Meru (Via Nelson Mandela / Moshono Road)</option>
+          </select>
+
+          <label>Chagua Siku za Safari (Desemba 2026)</label>
+          <div class="days-grid" id="daysGrid">
+            <label class="day-chip"><input type="checkbox" value="14 Des 2026" checked /> 14 Des</label>
+            <label class="day-chip"><input type="checkbox" value="15 Des 2026" /> 15 Des</label>
+            <label class="day-chip"><input type="checkbox" value="16 Des 2026" /> 16 Des</label>
+            <label class="day-chip"><input type="checkbox" value="17 Des 2026" /> 17 Des</label>
+            <label class="day-chip"><input type="checkbox" value="18 Des 2026" /> 18 Des</label>
+          </div>
+          <button type="button" class="btn-all-days" id="selectAllBtn">Chagua Siku Zote 5</button>
+
+          <div class="total-box">
+            <span id="daysSummary">Siku 1 &times; TSh 20,000</span>
+            <span id="totalAmountText">TSh 20,000</span>
+          </div>
+
+          <label>Njia ya Malipo</label>
+          <select id="paymentMethod">
+            <option value="M-Pesa">M-Pesa</option>
+            <option value="Mixx by Yas">Mixx by Yas</option>
+            <option value="Airtel Money">Airtel Money</option>
+            <option value="Cash">Cash (Mkononi)</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+          </select>
+
+          <label>Imethibitishwa na (Mratibu)</label>
+          <select id="confirmedBy">
+            <option value="Emmanuel Kilas (+255 757 755 174)">Emmanuel Kilas</option>
+            <option value="Baraka Were (+255 747 072 438)">Baraka Were</option>
+            <option value="Joseph James (+255 693 564 081)">Joseph James</option>
+          </select>
+
+          <button type="submit" class="btn-primary">Thibitisha Malipo &amp; Toa Tiketi</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>2. Tiketi / Risiti ya Uthibitisho</h2>
+        <div id="ticketContainer">
+          <p style="color:#64748b; font-size:14px;">
+            Jaza taarifa za abiria upande wa kushoto ili kutengeneza tiketi rasmi ya uthibitisho yenye QR Code.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+      <div class="records-header">
+        <h2 style="border:none; margin:0; padding:0;">3. Kumbukumbu za Abiria Wote</h2>
+        <div class="stats">
+          <div class="stat-pill" id="statCount">Abiria: 0</div>
+          <div class="stat-pill" id="statRevenue">Jumla Iliyolipwa: TSh 0</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="Tafuta jina, simu au tiketi..." />
+        <select id="filterPickup">
+          <option value="">Vituo Vyote</option>
+          <option value="Triple A">Triple A Junction</option>
+          <option value="Posta Meru">Posta Meru</option>
+        </select>
+        <select id="filterStatus">
+          <option value="">Hali Zote</option>
+          <option value="active">Active</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <button type="button" class="btn-secondary" style="max-width:170px;" onclick="exportCSV()">Pakua Excel (CSV)</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Tiketi</th>
+              <th>Abiria</th>
+              <th>Simu</th>
+              <th>Kituo cha Kupandia</th>
+              <th>Siku</th>
+              <th>Kiasi (TSh)</th>
+              <th>Malipo</th>
+              <th>Hali</th>
+              <th>Hatua</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const RATE = 20000;
+    let allBookings = [];
+    let currentTicket = null;
+
+    function getSelectedDates() {
+      return Array.from(document.querySelectorAll('#daysGrid input[type="checkbox"]:checked')).map(cb => cb.value);
+    }
+
+    function updateFare() {
+      const dates = getSelectedDates();
+      const count = dates.length;
+      document.getElementById('daysSummary').textContent = `Siku ${count} × TSh 20,000`;
+      document.getElementById('totalAmountText').textContent = `TSh ${(count * RATE).toLocaleString()}`;
+    }
+
+    document.querySelectorAll('#daysGrid input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', updateFare);
+    });
+
+    document.getElementById('selectAllBtn').addEventListener('click', () => {
+      document.querySelectorAll('#daysGrid input[type="checkbox"]').forEach(cb => cb.checked = true);
+      updateFare();
+    });
+
+    function buildWhatsAppMessage(b) {
+      const statusText = (b.status || 'active').toUpperCase();
+      return (
+        `*BAPTA SAFARIS LIMITED - RISITI / TIKETI YA USAFIRI*\n` +
+        `Tiketi No: *${b.ticketCode}*\n` +
+        `Abiria: *${b.passengerName}*\n` +
+        `Simu: ${b.phone}\n` +
+        `Safari: Ngurdoto Lodge (Round Trip)\n` +
+        `Kupandia: *${b.pickupPoint}*\n` +
+        `Siku (${b.days}): ${(b.travelDates || []).join(', ')}\n` +
+        `Malipo: *TSh ${Number(b.totalAmount).toLocaleString()}* (${b.paymentMethod})\n` +
+        `Hali: ${statusText}\n` +
+        `Mratibu: ${b.confirmedBy}`
+      );
+    }
+
+    function formatTzPhone(phone) {
+      let cleaned = String(phone || '').replace(/[^\d]/g, '');
+      if (cleaned.startsWith('0') && cleaned.length === 10) {
+        cleaned = '255' + cleaned.slice(1);
+      } else if (cleaned.length === 9 && (cleaned.startsWith('6') || cleaned.startsWith('7'))) {
+        cleaned = '255' + cleaned;
+      }
+      return cleaned;
+    }
+
+    function generateReceiptPDFFile(b) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        throw new Error('Maktaba ya PDF (jsPDF) haijapakia.');
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+      const statusText = (b.status || 'active').toUpperCase();
+
+      // Header banner
+      doc.setFillColor(15, 41, 74);
+      doc.rect(40, 40, 515, 76, 'F');
+      doc.setFillColor(217, 119, 6);
+      doc.rect(40, 112, 515, 4, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.text('BAPTA SAFARIS LIMITED', 56, 70);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10.5);
+      doc.text('OFFICIAL TRANSPORT RECEIPT & TICKET CONFIRMATION', 56, 90);
+      doc.text('Route: Arusha City -> Ngurdoto Lodge (Round Trip)', 56, 105);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text(`TICKET: ${b.ticketCode}`, 405, 72);
+      doc.setFontSize(9.5);
+      doc.text(`STATUS: ${statusText}`, 405, 90);
+
+      // QR image if available
+      const qrCanvas = document.querySelector('#qrcode canvas');
+      const qrImg = document.querySelector('#qrcode img');
+      let qrDataUrl = null;
+      if (qrCanvas) {
+        qrDataUrl = qrCanvas.toDataURL('image/png');
+      } else if (qrImg && qrImg.src) {
+        qrDataUrl = qrImg.src;
+      }
+
+      let y = 148;
+      const rows = [
+        ['Tiketi No.', b.ticketCode],
+        ['Jina la Abiria', b.passengerName],
+        ['Namba ya Simu', b.phone],
+        ['Tukio / Safari', 'Ngurdoto Lodge Transport (Round Trip)'],
+        ['Sehemu ya Kupandia', b.pickupPoint],
+        ['Tarehe za Safari', `${(b.travelDates || []).join(', ')} (${b.days} siku)`],
+        ['Kiwango kwa Siku', `TSh ${Number(b.ratePerDay || RATE).toLocaleString()}`],
+        ['Jumla Iliyolipwa', `TSh ${Number(b.totalAmount).toLocaleString()} (${b.paymentMethod})`],
+        ['Hali ya Tiketi', statusText],
+        ['Imethibitishwa na', b.confirmedBy],
+        ['Tarehe ya Kutolewa', new Date(b.createdAt || Date.now()).toLocaleString('sw-TZ')]
+      ];
+
+      doc.setFontSize(11);
+      rows.forEach(([label, val], idx) => {
+        if (idx % 2 === 0) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(40, y - 15, 515, 24, 'F');
+        }
+        doc.setTextColor(100, 116, 139);
+        doc.setFont('helvetica', 'bold');
+        doc.text(`${label}:`, 52, y);
+
+        doc.setTextColor(30, 41, 59);
+        doc.setFont('helvetica', label === 'Jumla Iliyolipwa' ? 'bold' : 'normal');
+        doc.text(String(val || '-'), 205, y, { maxWidth: 335 });
+        y += 26;
+      });
+
+      if (qrDataUrl) {
+        doc.addImage(qrDataUrl, 'PNG', 445, y + 10, 95, 95);
+        doc.setFontSize(9);
+        doc.setTextColor(71, 85, 105);
+        doc.text('Scan QR Code kuthibitisha tiketi', 445, y + 116, { maxWidth: 105 });
+      }
+
+      doc.setFontSize(10);
+      doc.setTextColor(71, 85, 105);
+      doc.text('Asante kwa kuchagua Bapta Safaris Limited.', 52, y + 36);
+      doc.text('Tafadhali onyesha risiti/tiketi hii kwa dereva au mratibu kabla ya kupanda gari.', 52, y + 52, {
+        maxWidth: 375
+      });
+
+      const fileName = `Risiti_${b.ticketCode}_${String(b.passengerName || 'Abiria').replace(/\s+/g, '_')}.pdf`;
+      const blob = doc.output('blob');
+      const file = new File([blob], fileName, { type: 'application/pdf' });
+      return { blob, file, fileName };
+    }
+
+    async function downloadReceiptPDF(bookingObj) {
+      const b = bookingObj || currentTicket;
+      if (!b) {
+        alert('Chagua au toa tiketi kwanza.');
+        return;
+      }
+      const { blob, fileName } = generateReceiptPDFFile(b);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function sendReceiptPDFWhatsApp(bookingObj) {
+      const b = bookingObj || currentTicket;
+      if (!b) {
+        alert('Chagua au toa tiketi kwanza kabla ya kutuma risiti PDF WhatsApp.');
+        return;
+      }
+
+      const msg = buildWhatsAppMessage(b);
+      const waPhone = formatTzPhone(b.phone);
+
+      try {
+        const { blob, file, fileName } = generateReceiptPDFFile(b);
+
+        // Kwenye simu au browser inayokubali kushiriki faili moja kwa moja (Web Share API)
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: `Risiti ${b.ticketCode} - Bapta Safaris`,
+            text: msg,
+            files: [file]
+          });
+          return;
+        }
+
+        // Kwenye PC / WhatsApp Web: pakua PDF kwanza, nakili ujumbe, na fungua WhatsApp chat
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(msg).catch(() => {});
+        }
+
+        const waUrl = waPhone
+          ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
+          : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        alert(
+          `Risiti PDF (${fileName}) imepakuliwa na ujumbe umenakiliwa.\n` +
+          `WhatsApp imefunguliwa—ambatanisha faili hilo la PDF lililopakuliwa kwenye chat ya mteja.`
+        );
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        alert('Imeshindikana kutengeneza/kutuma PDF: ' + (err.message || err));
+      }
+    }
+
+    function showTicket(b) {
+      currentTicket = b;
+      const statusText = (b.status || 'active').toUpperCase();
+      const container = document.getElementById('ticketContainer');
+      container.innerHTML = `
+        <div class="ticket-card" id="printableTicket">
+          <div class="ticket-top">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <img src="/images/logo.png" class="ticket-logo" alt="Logo" onerror="this.style.display='none'" />
+              <div>
+                <div style="font-weight:800; color:#0f294a; font-size:15px;">BAPTA SAFARIS LIMITED</div>
+                <div style="font-size:11px; color:#64748b;">OFFICIAL TRANSPORT CONFIRMATION (${statusText})</div>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:11px; color:#64748b;">TIKETI NO.</div>
+              <div style="font-weight:800; color:#d97706; font-size:14px;">${b.ticketCode}</div>
+            </div>
+          </div>
+
+          <div class="ticket-row"><span>Jina la Abiria:</span><span>${b.passengerName}</span></div>
+          <div class="ticket-row"><span>Namba ya Simu:</span><span>${b.phone}</span></div>
+          <div class="ticket-row"><span>Mwelekeo:</span><span>Ngurdoto Lodge (Round Trip)</span></div>
+          <div class="ticket-row"><span>Sehemu ya Kupandia:</span><span>${b.pickupPoint}</span></div>
+          <div class="ticket-row"><span>Tarehe za Safari (${b.days} siku):</span><span>${(b.travelDates || []).join(', ')}</span></div>
+          <div class="ticket-row"><span>Kiasi Kilicholipwa:</span><span style="color:#15803d;">TSh ${Number(b.totalAmount).toLocaleString()} (${b.paymentMethod})</span></div>
+          <div class="ticket-row"><span>Hali ya Tiketi:</span><span>${statusText}</span></div>
+          <div class="ticket-row"><span>Imethibitishwa na:</span><span>${b.confirmedBy}</span></div>
+
+          <div class="qr-area">
+            <div style="font-size:11px; color:#475569; max-width:65%;">
+              Onyesha tiketi hii kwa dereva au mratibu wa Bapta Safaris kabla ya kupanda gari.
+            </div>
+            <div id="qrcode"></div>
+          </div>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="btn-secondary" onclick="downloadReceiptPDF()">Pakua Risiti PDF</button>
+          <button type="button" class="btn-whatsapp" onclick="sendReceiptPDFWhatsApp()">Tuma PDF WhatsApp</button>
+          <button type="button" class="btn-secondary" onclick="copyWhatsApp()">Nakili Ujumbe</button>
+        </div>
+      `;
+
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(document.getElementById('qrcode'), {
+          text: `${b.ticketCode} | ${b.passengerName} | ${b.pickupPoint} | TSh ${b.totalAmount}`,
+          width: 76,
+          height: 76
+        });
+      }
+    }
+
+    function copyWhatsApp() {
+      if (!currentTicket) return;
+      const msg = buildWhatsAppMessage(currentTicket);
+      navigator.clipboard.writeText(msg).then(() => {
+        alert('Ujumbe wa tiketi umenakiliwa! Bandika (Paste) kwenye WhatsApp ya abiria.');
+      });
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const pickupFilter = document.getElementById('filterPickup').value;
+      const statusFilter = document.getElementById('filterStatus').value;
+
+      const filtered = allBookings.filter(b => {
+        const status = b.status || 'active';
+        const matchText =
+          String(b.passengerName || '').toLowerCase().includes(q) ||
+          String(b.phone || '').toLowerCase().includes(q) ||
+          String(b.ticketCode || '').toLowerCase().includes(q);
+        const matchPickup = !pickupFilter || String(b.pickupPoint || '').includes(pickupFilter);
+        const matchStatus = !statusFilter || status === statusFilter;
+        return matchText && matchPickup && matchStatus;
+      });
+
+      const tbody = document.getElementById('recordsBody');
+      tbody.innerHTML = '';
+
+      let totalRev = 0;
+      filtered.forEach(b => {
+        const status = b.status || 'active';
+        if (status !== 'cancelled') {
+          totalRev += Number(b.totalAmount) || 0;
+        }
+
+        const safeId = encodeURIComponent(b.id);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${b.ticketCode}</strong></td>
+          <td>${b.passengerName}</td>
+          <td>${b.phone}</td>
+          <td>${b.pickupPoint}</td>
+          <td>${b.days} (${(b.travelDates || []).join(', ')})</td>
+          <td><strong>${Number(b.totalAmount).toLocaleString()}</strong></td>
+          <td>${b.paymentMethod}</td>
+          <td>
+            <span class="status-badge ${status === 'cancelled' ? 'status-cancelled' : 'status-active'}">
+              ${status}
+            </span>
+          </td>
+          <td>
+            <div class="action-btns">
+              <button type="button" class="btn-mini" onclick="viewById('${b.id}')">Tiketi</button>
+              <button type="button" class="btn-mini" style="color:#15803d; border-color:#86efac;" onclick="sendBookingPDFById('${b.id}')">PDF WhatsApp</button>
+              ${status !== 'cancelled'
+                ? `<button type="button" class="btn-mini btn-cancel" onclick="updateBookingStatus('${b.id}', 'cancelled')">Cancel</button>`
+                : `<button type="button" class="btn-mini" onclick="updateBookingStatus('${b.id}', 'active')">Rejesha</button>`
+              }
+              <button type="button" class="btn-mini btn-delete" onclick="deleteBooking('${safeId}', '${b.ticketCode}')">Futa</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('statCount').textContent = `Abiria: ${filtered.length}`;
+      document.getElementById('statRevenue').textContent = `Jumla Iliyolipwa: TSh ${totalRev.toLocaleString()}`;
+    }
+
+    function sendBookingPDFById(id) {
+      const found = allBookings.find(item => String(item.id) === String(id));
+      if (found) {
+        showTicket(found);
+        sendReceiptPDFWhatsApp(found);
+      }
+    }
+
+    async function updateBookingStatus(id, status) {
+      const res = await fetch(`/api/bookings/${encodeURIComponent(id)}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Imeshindikana kubadili hali ya booking.');
+        return;
+      }
+
+      if (currentTicket && String(currentTicket.id) === String(id)) {
+        currentTicket = data;
+        showTicket(data);
+      }
+      await fetchBookings();
+    }
+
+    async function deleteBooking(encodedId, ticketCode) {
+      const confirmDelete = confirm(`Una uhakika unataka kufuta booking ${ticketCode} kabisa?`);
+      if (!confirmDelete) return;
+
+      const res = await fetch(`/api/bookings/${encodedId}`, {
+        method: 'DELETE'
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Imeshindikana kufuta booking.');
+        return;
+      }
+
+      if (currentTicket && encodeURIComponent(currentTicket.id) === encodedId) {
+        currentTicket = null;
+        document.getElementById('ticketContainer').innerHTML = `
+          <p style="color:#64748b; font-size:14px;">
+            Tiketi imefutwa. Chagua booking nyingine au sajili abiria mpya.
+          </p>
+        `;
+      }
+
+      await fetchBookings();
+    }
+
+    function viewById(id) {
+      const found = allBookings.find(item => String(item.id) === String(id));
+      if (found) {
+        showTicket(found);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    async function fetchBookings() {
+      try {
+        const res = await fetch('/api/bookings');
+        if (!res.ok) throw new Error('Imeshindikana kupata kumbukumbu');
+        const data = await res.json();
+        allBookings = Array.isArray(data) ? data : [];
+        renderTable();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    document.getElementById('filterPickup').addEventListener('change', renderTable);
+    document.getElementById('filterStatus').addEventListener('change', renderTable);
+
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const travelDates = getSelectedDates();
+      if (travelDates.length === 0) {
+        alert('Tafadhali chagua angalau siku moja ya safari.');
+        return;
+      }
+
+      const payload = {
+        passengerName: document.getElementById('passengerName').value,
+        phone: document.getElementById('phone').value,
+        pickupPoint: document.getElementById('pickupPoint').value,
+        travelDates,
+        days: travelDates.length,
+        paymentMethod: document.getElementById('paymentMethod').value,
+        confirmedBy: document.getElementById('confirmedBy').value
+      };
+
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Imeshindikana kuhifadhi taarifa.');
+        return;
+      }
+
+      showTicket(data);
+      document.getElementById('passengerName').value = '';
+      document.getElementById('phone').value = '';
+      await fetchBookings();
+    });
+
+    function exportCSV() {
+      if (allBookings.length === 0) {
+        alert('Hakuna kumbukumbu za kupakua.');
+        return;
+      }
+      const headers = ['Tiketi', 'Jina', 'Simu', 'Kituo', 'Siku', 'Tarehe', 'Kiasi_TSh', 'Malipo', 'Hali', 'Mratibu'];
+      const rows = allBookings.map(b => [
+        b.ticketCode,
+        `"${b.passengerName}"`,
+        `"${b.phone}"`,
+        `"${b.pickupPoint}"`,
+        b.days,
+        `"${(b.travelDates || []).join(' | ')}"`,
+        b.totalAmount,
+        b.paymentMethod,
+        b.status || 'active',
+        `"${b.confirmedBy}"`
+      ]);
+      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Bapta_Safaris_Ngurdoto_Bookings.csv';
+      a.click();
+    }
+
+    updateFare();
+    fetchBookings();
+  </script>
+</body>
+</html>
